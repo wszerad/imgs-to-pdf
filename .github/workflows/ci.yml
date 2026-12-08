@@ -60,7 +60,8 @@ jobs:
       - name: Run packed CLI through npx
         run: |
           mkdir -p "$RUNNER_TEMP/smoke" && cd "$RUNNER_TEMP/smoke"
-          npx --yes "$GITHUB_WORKSPACE"/imgs-to-pdf-*.tgz --help
+          tgz="$(ls "$GITHUB_WORKSPACE"/imgs-to-pdf-*.tgz)"
+          npx --yes --package "$tgz" imgs-to-pdf --help
       - uses: actions/upload-artifact@v7
         with:
           name: npm-package

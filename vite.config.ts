@@ -57,7 +57,9 @@ export default defineConfig({
   test: {
     root: '.',
     include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
-    testTimeout: 60_000,
+    testTimeout: 120_000,
+    // beforeAll generates large fixture images; slow CI runners need more than the 10 s default.
+    hookTimeout: 120_000,
   },
 
   lint: {

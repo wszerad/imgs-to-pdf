@@ -1,0 +1,6 @@
+// Cloudflare Pages: static site only (no Functions). Headers come from web/public/_headers.
+{
+  "name": "imgs-to-pdf",
+  "pages_build_output_dir": "./dist-web",
+  "compatibility_date": "2026-12-01",
+}

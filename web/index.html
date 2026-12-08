@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Images to PDF – private, in your browser</title>
+    <meta
+      name="description"
+      content="Combine scanned pages (JPG, PNG, WebP) into one small PDF. Runs entirely in your browser: nothing is uploaded."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap">
+        <h1>Images&nbsp;→&nbsp;PDF</h1>
+        <p class="lead">
+          Turn a folder of scanned pages into one small, tidy PDF. Images are resized, compressed
+          and joined <strong>on your device</strong>.
+        </p>
+        <ul class="badges" aria-label="Key facts">
+          <li>No upload</li>
+          <li>Works offline</li>
+          <li>No account, no tracking</li>
+          <li>Free &amp; open source</li>
+        </ul>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="app" aria-labelledby="app-title">
+        <h2 id="app-title" class="visually-hidden">Converter</h2>
+
+        <div class="workspace">
+          <div class="pages-panel">
+            <label id="dropzone" class="dropzone" for="file-input">
+              <input
+                id="file-input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                hidden
+              />
+              <input id="folder-input" type="file" webkitdirectory multiple hidden />
+              <span class="dz-icon" aria-hidden="true">⬇</span>
+              <span class="dz-title">Drop images or a folder here</span>
+              <span class="dz-sub">JPG, PNG or WebP · sorted by name (page2 before page10)</span>
+              <span class="dz-actions">
+                <button type="button" id="pick-files" class="btn">Choose files</button>
+                <button type="button" id="pick-folder" class="btn">Choose folder</button>
+              </span>
+            </label>
+
+            <div id="list-bar" class="list-bar" hidden>
+              <span id="list-summary"></span>
+              <span class="list-actions">
+                <button type="button" id="sort-name" class="link">Sort by name</button>
+                <button type="button" id="add-more" class="link">Add more</button>
+                <button type="button" id="clear-all" class="link danger">Clear</button>
+              </span>
+            </div>
+            <p id="list-hint" class="hint" hidden>Drag pages to change their order.</p>
+            <ol id="pages" class="pages" aria-label="Pages"></ol>
+          </div>
+
+          <form id="options" class="options" aria-labelledby="opt-title">
+            <h3 id="opt-title">Options</h3>
+
+            <fieldset class="presets">
+              <legend>Preset</legend>
+              <label
+                ><input type="radio" name="preset" value="small" /> Small
+                <small>150 DPI · black &amp; white</small></label
+              >
+              <label
+                ><input type="radio" name="preset" value="balanced" checked /> Balanced
+                <small>150 DPI · grayscale</small></label
+              >
+              <label
+                ><input type="radio" name="preset" value="high" /> High
+                <small>200 DPI · grayscale</small></label
+              >
+              <label
+                ><input type="radio" name="preset" value="color" /> Colour
+                <small>150 DPI · colour</small></label
+              >
+              <label><input type="radio" name="preset" value="custom" /> Custom</label>
+            </fieldset>
+
+            <details id="advanced">
+              <summary>Advanced</summary>
+              <label class="field">
+                <span>Colour</span>
+                <select name="mode">
+                  <option value="gray">Grayscale – best for text</option>
+                  <option value="bw">Black &amp; white – smallest</option>
+                  <option value="color">Colour</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Resolution <output id="dpi-out">150 DPI</output></span>
+                <input
+                  type="range"
+                  name="dpi"
+                  min="72"
+                  max="300"
+                  step="1"
+                  value="150"
+                  list="dpi-marks"
+                />
+                <datalist id="dpi-marks">
+                  <option value="100"></option>
+                  <option value="150"></option>
+                  <option value="200"></option>
+                  <option value="300"></option>
+                </datalist>
+              </label>
+              <label class="field" id="quality-field">
+                <span>JPEG quality <output id="quality-out">70</output></span>
+                <input type="range" name="quality" min="20" max="95" step="1" value="70" />
+              </label>
+              <label class="field">
+                <span>Page size</span>
+                <select name="page">
+                  <option value="a4">A4 (landscape for wide images)</option>
+                  <option value="fit">Same as image</option>
+                </select>
+              </label>
+              <label class="field" id="margin-field">
+                <span>Margin <output id="margin-out">0 mm</output></span>
+                <input type="range" name="margin" min="0" max="25" step="1" value="0" />
+              </label>
+              <label class="check">
+                <input type="checkbox" name="whiten" />
+                <span>Whiten background <small>clean paper, smaller file</small></span>
+              </label>
+            </details>
+
+            <label class="field">
+              <span>File name</span>
+              <input
+                type="text"
+                name="filename"
+                value="scans.pdf"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </label>
+
+            <button type="submit" id="convert" class="btn primary" disabled>Create PDF</button>
+
+            <div id="progress" class="progress" hidden>
+              <progress id="progress-bar" max="1" value="0"></progress>
+              <span id="progress-text" aria-live="polite"></span>
+              <button type="button" id="cancel" class="link danger">Cancel</button>
+            </div>
+
+            <div id="result" class="result" hidden>
+              <p id="result-text" aria-live="polite"></p>
+              <a id="download" class="btn primary" download>Download PDF</a>
+              <a id="open-pdf" class="link" target="_blank" rel="noopener">Open in new tab</a>
+            </div>
+            <p id="error" class="error" role="alert" hidden></p>
+          </form>
+        </div>
+      </section>
+
+      <section class="info" id="how">
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li>
+            <strong>Add your pages.</strong> Drop a folder of scans or pick files. They are sorted
+            by name; drag to reorder, rotate or remove.
+          </li>
+          <li>
+            <strong>Pick a preset.</strong> Each image is scaled to the chosen resolution for an A4
+            page (never enlarged), converted to grayscale or black &amp; white and compressed.
+          </li>
+          <li>
+            <strong>Download.</strong> The pages are joined into one PDF, usually 90%+ smaller than
+            the original photos or scans.
+          </li>
+        </ol>
+      </section>
+
+      <section class="info" id="privacy">
+        <h2>Privacy</h2>
+        <div class="cards">
+          <article>
+            <h3>Nothing leaves your device</h3>
+            <p>
+              Your images are read and processed by this page inside your browser, using
+              WebAssembly. There is no server that receives files – this site is just static files.
+            </p>
+          </article>
+          <article>
+            <h3>Enforced, not just promised</h3>
+            <p>
+              The site's Content-Security-Policy only allows network requests to this site itself,
+              so the page technically cannot send your files anywhere else. Open your browser's
+              developer tools → Network to check.
+            </p>
+          </article>
+          <article>
+            <h3>Works offline</h3>
+            <p>
+              Once the page has loaded you can disconnect from the internet and keep converting.
+            </p>
+          </article>
+          <article>
+            <h3>No tracking</h3>
+            <p>
+              No analytics, no cookies, no accounts, no ads. Nothing is stored after you close the
+              tab.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="info" id="cli">
+        <h2>Command line</h2>
+        <p>
+          The same converter runs in a terminal with Node.js 20+. Run it without arguments for a
+          step-by-step wizard:
+        </p>
+        <pre><code>npx imgs-to-pdf</code></pre>
+        <p>Or pass options directly. This is the command for your current settings:</p>
+        <pre><code id="cli-cmd">npx imgs-to-pdf ./scans -o scans.pdf</code></pre>
+        <p class="hint">See all options with <code>npx imgs-to-pdf --help</code>.</p>
+      </section>
+
+      <section class="info" id="faq">
+        <h2>Questions</h2>
+        <details>
+          <summary>Which preset should I use?</summary>
+          <p>
+            <strong>Balanced</strong> suits most typed or printed documents. Use
+            <strong>High</strong> for small print, <strong>Colour</strong> for pages with photos or
+            coloured highlights, and <strong>Small</strong> for clean black-on-white text when you
+            need the smallest file.
+          </p>
+        </details>
+        <details>
+          <summary>Why is the text blurry?</summary>
+          <p>
+            Raise the resolution (200 DPI) or the JPEG quality. If the source photo is already
+            small, it is never enlarged.
+          </p>
+        </details>
+        <details>
+          <summary>Is there a limit on pages?</summary>
+          <p>
+            No fixed limit. Images are processed a few at a time to keep memory low; hundreds of
+            pages work on a normal computer.
+          </p>
+        </details>
+        <details>
+          <summary>Which formats are supported?</summary>
+          <p>
+            JPG, PNG and WebP. Photos from phones are turned upright using their orientation info.
+          </p>
+        </details>
+      </section>
+    </main>
+
+    <footer class="wrap footer">
+      <p>
+        Images → PDF · runs locally in your browser · <a href="#privacy">Privacy</a> ·
+        <a href="#cli">CLI</a>
+      </p>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

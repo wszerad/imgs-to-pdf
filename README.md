@@ -4,7 +4,7 @@ Turn a folder of scanned pages (JPG, PNG, WebP) into one small PDF.
 Each image is scaled to an A4 page at the resolution you choose, converted
 to grayscale or black & white, compressed, and joined, all on your own machine.
 
-- **CLI**: `npx imgs-to-pdf` (Node.js 20+)
+- **CLI**: `npx imgs-to-pdf` (Node.js 22+)
 - **Web**: a static page that does everything in the browser. Nothing is uploaded.
 
 Both use the same code: WebAssembly codecs from [jSquash](https://github.com/jamsinclair/jSquash)
@@ -117,3 +117,22 @@ web/        static page, Web Worker, _headers
 3. **Compression.** MozJPEG at quality 70 with optimised Huffman tables. JPEG data goes into
    the PDF as is, without being compressed a second time.
 4. **Whiten** (optional) flattens grey paper and noise to pure white, which compresses much better.
+
+## CI and releases
+
+- `.github/workflows/ci.yml` runs on every push and pull request. It checks, tests and builds on
+  Linux (Node 22 and 24), Windows and macOS, then packs the npm package and runs it through `npx`.
+- `.github/workflows/publish.yml` publishes to npm with provenance when a GitHub release is published:
+
+  ```sh
+  npm version patch            # bumps package.json and creates tag v0.1.1
+  git push --follow-tags
+  gh release create v0.1.1 --generate-notes
+  ```
+
+  A release marked as a pre-release is published under the `next` dist-tag.
+  You can also start the workflow manually; by default that does a dry run.
+
+**First publish:** add an npm access token as the `NPM_TOKEN` secret of the `npm` environment.
+After that, set up [trusted publishing](https://docs.npmjs.com/trusted-publishers) on npmjs.com
+(repository `wszerad/imgs-to-pdf`, workflow `publish.yml`, environment `npm`) and delete the token.

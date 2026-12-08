@@ -1,0 +1,66 @@
+name: Publish to npm
+
+# Create a GitHub release with a tag like v0.2.0 (matching package.json "version")
+# and this workflow tests, builds and publishes the package.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Run everything but don't publish
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write # npm provenance + trusted publishing (OIDC)
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - name: Use npm with trusted publishing support
+        run: npm install -g npm@latest
+
+      - name: Check tag matches package.json version
+        if: github.event_name == 'release'
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$version" != "$tag" ]; then
+            echo "::error::Release tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npx vp check
+      - run: npx vp test run
+      - run: npm run build:lib
+      - run: node dist/cli.js --help
+
+      - name: Publish
+        run: |
+          # Pre-releases (e.g. v1.0.0-beta.1) go to the "next" dist-tag.
+          tag=latest
+          if [ "${{ github.event.release.prerelease }}" = "true" ]; then tag=next; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry-run }}" = "true" ]; then
+            npm publish --provenance --access public --tag "$tag" --dry-run
+          else
+            npm publish --provenance --access public --tag "$tag"
+          fi
+        env:
+          # Not needed once npm trusted publishing is set up for this repo;
+          # used for the very first publish (or if you prefer tokens).
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

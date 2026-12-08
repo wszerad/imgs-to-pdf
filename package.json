@@ -11,7 +11,16 @@
     "scan",
     "wasm"
   ],
+  "homepage": "https://github.com/wszerad/imgs-to-pdf#readme",
+  "bugs": {
+    "url": "https://github.com/wszerad/imgs-to-pdf/issues"
+  },
   "license": "MIT",
+  "author": "wszerad",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wszerad/imgs-to-pdf.git"
+  },
   "bin": {
     "imgs-to-pdf": "./dist/cli.js"
   },
@@ -56,6 +65,6 @@
     "vite-plus": "^1.9.0"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   }
 }
